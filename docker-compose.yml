@@ -1,0 +1,22 @@
+name: weather-analytics-local
+
+services:
+  mongodb:
+    image: mongo:9.0.8
+    ports:
+      - "127.0.0.1:27019:27017"
+    volumes:
+      - mongo-data:/data/db
+    restart: unless-stopped
+  cassandra:
+    image: cassandra:5.0.9
+    ports:
+      - "127.0.0.1:9044:9042"
+    environment:
+      - CASSANDRA_CLUSTER_NAME=WeatherAnalyticsLocal
+    volumes:
+      - cassandra-data:/var/lib/cassandra
+    restart: unless-stopped
+volumes:
+  mongo-data:
+  cassandra-data:
