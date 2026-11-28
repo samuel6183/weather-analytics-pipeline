@@ -1,0 +1,63 @@
+name: weather-analytics-pipeline
+
+services:
+  mongodb:
+    image: mongo:9.0.8
+    volumes:
+      - mongodb-data:/data/db
+    networks: [storage]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping: 1})"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+  cassandra:
+    image: cassandra:5.0.9
+    environment:
+      CASSANDRA_CLUSTER_NAME: WeatherAnalytics
+    volumes:
+      - cassandra-data:/var/lib/cassandra
+    networks: [storage]
+    healthcheck:
+      test: ["CMD", "cqlsh", "-e", "SELECT release_version FROM system.local;"]
+      interval: 10s
+      timeout: 8s
+      retries: 18
+      start_period: 45s
+    restart: unless-stopped
+
+  schema-init:
+    image: cassandra:5.0.9
+    command: ["cqlsh", "cassandra", "-f", "/schema.cql"]
+    volumes:
+      - ./cassandra_schema.cql:/schema.cql:ro
+    networks: [storage]
+    depends_on:
+      cassandra:
+        condition: service_healthy
+
+  dashboard:
+    build: .
+    environment:
+      MONGO_URL: mongodb://mongodb:27017/
+      CASSANDRA_HOST: cassandra
+      CASSANDRA_PORT: "9042"
+    ports:
+      - "127.0.0.1:${DASHBOARD_PORT:-8501}:8501"
+    networks: [default, storage]
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      schema-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+networks:
+  storage:
+    internal: true
+
+volumes:
+  mongodb-data:
+  cassandra-data:

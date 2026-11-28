@@ -1,0 +1,6 @@
+**
+!Dockerfile
+!requirements.txt
+!dashboard.py
+!weather_api.py
+!weather_pipeline.py
